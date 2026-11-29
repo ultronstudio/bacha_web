@@ -47,7 +47,7 @@ function main() {
   const entries = JSON.parse(readFileSync(ENTRIES_PATH, "utf8"));
   const candidate = {
     model_id: "sova",
-    channel: "owner-test", // never proposed as "stable" - that promotion is a separate, manual change
+    channel: payload.channel ?? "owner-test", // stable requires separately reviewed signed metadata
     generation: payload.generation,
     version: payload.version,
     release_tag: `sova-v${payload.version}`,
@@ -58,7 +58,9 @@ function main() {
     approval: "approved",
     expires_at: payload.expires_at ?? null,
     revoked: payload.revoked === true,
+    ...(payload.hf_revision ? { hf_revision: payload.hf_revision } : {}),
   };
+  if (candidate.channel === "stable" && !candidate.hf_revision) fail("stable proposal requires immutable HF revision");
   if (entries.some((e) => e.version === candidate.version)) {
     process.stdout.write(`version ${candidate.version} is already proposed/present; nothing to do\n`);
     process.exit(0);

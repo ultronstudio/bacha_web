@@ -18,6 +18,7 @@ import { getCurrentPeriod } from "./analysisService.js";
 import { enforceRateLimit } from "./rateLimit.js";
 import { enforceBetaAccess, enforceApiIpRateLimit } from "./apiAbuseProtection.js";
 import { handleModelCatalogLatest } from "./modelCatalogHttp.js";
+import { handleStableModelAsset } from "./sovaHfAssetBroker.js";
 import * as threatIntel from "./threatIntel.js";
 import { fs } from "./fsHelpers.js";
 import { validateDeviceId, validateDevicePayload } from "./deviceValidation.js";
@@ -104,6 +105,9 @@ async function routeOperation(request: Request, segments: string[]) {
 
   if (path === "analyze" && method === "POST") {
     return handleAnalyzeHttp({ request, identity, db: firestore, generate: generateOpenAi, providers: providers(), resolveDomain: defaultResolve });
+  }
+  if (path === "models/sova/asset" && method === "GET") {
+    return jsonResponse(200, await handleStableModelAsset(request));
   }
   if (path === "models/sova/latest" && method === "GET") {
     // Static, reviewed catalog (modelCatalog.js) - deliberately no Firestore read/write here;
