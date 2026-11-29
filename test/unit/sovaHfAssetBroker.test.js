@@ -29,3 +29,17 @@ test("rejects untrusted redirect", async () => {
   await assert.rejects(handleStableModelAsset(request(),{catalog:[fixture],token:"t",
     fetchImpl:async()=>new Response(null,{status:302,headers:{location:"https://evil.example/x"}})}),e=>e.status===503);
 });
+
+test("follows only the exact same-origin HF resolve-cache for small files", async () => {
+  let calls = 0;
+  const result = await handleStableModelAsset(request(), {catalog:[fixture],token:"test-token",
+    fetchImpl:async(url, opts) => {
+      assert.equal(opts.headers.Authorization,"Bearer test-token");
+      if (++calls === 1) return new Response(null,{status:307,headers:{
+        location:"/api/resolve-cache/models/ultronstudio/SOVA/"+"a".repeat(40)+"/manifest.json"}});
+      assert.equal(url,"https://huggingface.co/api/resolve-cache/models/ultronstudio/SOVA/"+"a".repeat(40)+"/manifest.json");
+      return new Response("{}");
+    }});
+  assert.equal(calls,2);
+  assert.equal(result.dataBase64,Buffer.from("{}").toString("base64"));
+});
