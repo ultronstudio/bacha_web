@@ -42,10 +42,18 @@ describe("propose-sova-catalog-entry.mjs (review-only staging, never a direct pu
     assert.equal(entries[0].version, "1.0.0-alpha.9");
   });
 
-  test("forces channel to owner-test even if the payload tried to request stable", () => {
-    run({ ...validPayload, channel: "stable" });
+  test("rejects a stable proposal without immutable HF revision", () => {
+    const r = run({ ...validPayload, channel: "stable" });
+    assert.notEqual(r.code, 0);
+    assert.deepEqual(JSON.parse(fs.readFileSync(ENTRIES_PATH, "utf8")), []);
+  });
+
+  test("stages a stable proposal only with an immutable HF revision", () => {
+    const r = run({ ...validPayload, channel: "stable", hf_revision: "c".repeat(40) });
+    assert.equal(r.code, 0, r.stderr);
     const entries = JSON.parse(fs.readFileSync(ENTRIES_PATH, "utf8"));
-    assert.equal(entries[0].channel, "owner-test");
+    assert.equal(entries[0].channel, "stable");
+    assert.equal(entries[0].hf_revision, "c".repeat(40));
   });
 
   test("is idempotent: re-proposing the same version is a no-op, not a duplicate or an error", () => {
